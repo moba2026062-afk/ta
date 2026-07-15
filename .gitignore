@@ -1,0 +1,13 @@
+# Ignore build, logs, examples and workspace folders
+/Build/
+/Logs/
+/Examples/
+/Workspace/
+/Archive/
+/Distribution/
+/Plugins/
+/Resources/
+/Scripts/
+/Tools/
+/rebuild/
+/TradeAssistant/

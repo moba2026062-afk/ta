@@ -1,0 +1,125 @@
+# ==============================================================================
+# TradeAssistant Framework Specification
+# ==============================================================================
+#
+# Document      : RECONCILED_SMART_FAIR_VALUE_GAP_ENGINE_FINAL_v5.txt
+# Project       : TradeAssistant Framework
+# Version       : RECONCILED v1.1 (ARCHITECTURE LOCK)
+# Status        : ARCHITECTURE LOCK ✅
+# Layer / Phase : PHASE 07 Domain Engine
+#
+# Depends On :
+#     ISwingProvider                 (ARCHITECTURE LOCK - Context Provider)
+#     IObjectRegistry                (ARCHITECTURE LOCK - Lifecycle Manager)
+#     SZoneContext                   (ARCHITECTURE LOCK - Visual Interface)
+#     SMC_RECONCILIATION_WORKPLAN.md (Governance)
+#
+# ------------------------------------------------------------------------------
+# RECONCILIATION NOTE (v1.0 -> v1.1) — Sesi 29 (Menutup VALID-001 s.d 006)
+# ------------------------------------------------------------------------------
+# 1. Swing Integration: Menggunakan data dari ISwingProvider untuk memvalidasi
+#    konteks impuls (apakah FVG terjadi di dalam atau di luar leg swing).
+# 2. Zone Abstraction: Seluruh zona FVG dipetakan ke SZoneContext. Renderer
+#    hanya melihat data Top/Bottom/GapRatio secara generik.
+# 3. Decoupling: FVG Engine murni sebagai Fact Provider. Analisis apakah FVG
+#    ini layak ditransaksikan dilakukan oleh Confluence Engine.
+#
+# Keputusan User, Sesi 29.
+# ==============================================================================
+
+PHILOSOPHY
+
+Fair Value Gap (FVG) adalah zona Price Inefficiency. Engine ini mengelola
+FVG sebagai objek geometris dinamis, bukan sekadar penanda 3-candle.
+
+============================================================================
+ENGINE ARCHITECTURE
+============================================================================
+
+Price
+↓
+ISwingProvider Context
+↓
+Detection Engine (3-Candle Pattern)
+↓
+Geometry & SZoneContext Mapping
+↓
+Validation (Size & Impulse)
+↓
+Metrics Engine (Fill Percentage)
+↓
+Interaction Engine
+↓
+Lifecycle & Registry Integration
+
+============================================================================
+MODULE 2: GEOMETRY & ABSTRACTION (VALID-002)
+============================================================================
+
+Property yang dipetakan ke SZoneContext:
+- Top: High Candle 1 (Bearish) / Low Candle 1 (Bullish).
+- Bottom: Low Candle 3 (Bearish) / High Candle 3 (Bullish).
+- StartTime: Time of Candle 2.
+- SourceType: FAIR_VALUE_GAP.
+
+Tujuan: Renderer dapat menangani overlay warna dan label FVG secara otomatis.
+
+============================================================================
+MODULE 3: VALIDATION ENGINE
+============================================================================
+
+Rule:
+- GapHeight > Minimum Dynamic Gap (TA_FVG_MIN_SIZE_ATR).
+- Konteks swing diverifikasi melalui ISwingProvider untuk memastikan FVG
+  berada pada leg ekspansi yang valid.
+
+============================================================================
+MODULE 6: QUALITY SCORE
+============================================================================
+
+Formula:
+GapSize(20) + Impulse(20) + Integrity(20) + Energy(15) + Freshness(10) +
+Reaction(10) + Age(5) = 100.
+
+============================================================================
+MODULE 8: LIFECYCLE & OWNERSHIP (VALID-004)
+============================================================================
+
+Owner: FVG_ENGINE.
+Lifecycle: NEW -> ACTIVE -> PARTIAL_FILL -> FILLED -> DELETE.
+Saat status = FILLED, flag 'Enabled' pada Registry diubah menjadi false.
+
+============================================================================
+DATA STRUCTURE
+============================================================================
+
+SFairValueGap
+{
+    ID;
+    Direction;
+    Status;
+    Top;
+    Bottom;
+    Height;
+    GapRatio;
+    ATRRatio;
+    FillPercent;
+    Energy;
+    Integrity;
+    Score;
+    Visible;
+    CreateTime;
+    LastUpdate;
+}
+
+============================================================================
+DESIGN PRINCIPLES
+============================================================================
+
+1. Tidak menggunakan ukuran pip tetap.
+2. Semua keputusan berbasis parameter numerik.
+3. FVG adalah Dynamic Fact Object.
+4. Visualisasi terpusat melalui SZoneContext.
+
+============================================================================
+END OF SMART FAIR VALUE GAP ENGINE

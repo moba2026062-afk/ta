@@ -1,0 +1,125 @@
+# ==============================================================================
+# TradeAssistant Framework Specification
+# ==============================================================================
+#
+# Document      : RECONCILED_SMART_LIQUIDITY_ENGINE_FINAL_v7.txt
+# Project       : TradeAssistant Framework
+# Version       : RECONCILED v1.1 (ARCHITECTURE LOCK)
+# Status        : ARCHITECTURE LOCK ✅
+# Layer / Phase : PHASE 07 Domain Engine
+#
+# Depends On :
+#     ISwingProvider                 (ARCHITECTURE LOCK - SSOT for Clusters)
+#     IObjectRegistry                (ARCHITECTURE LOCK - Lifecycle)
+#     SZoneContext                   (ARCHITECTURE LOCK - Universal Visual)
+#
+# ------------------------------------------------------------------------------
+# RECONCILIATION NOTE (v1.0 -> v1.1) — Sesi 29 (Menutup VALID-001 s.d 006)
+# ------------------------------------------------------------------------------
+# 1. Swing SSOT: Engine Likuiditas dilarang menghitung peak/trough sendiri.
+#    Wajib mengambil koleksi swing dari ISwingProvider untuk membangun cluster.
+# 2. Zone Abstraction: Area akumulasi liquidity (Pool) wajib dipetakan ke
+#    SZoneContext guna standarisasi render 'Zone'.
+# 3. Interpretation Decoupling: Engine hanya melaporkan 'Pool Presence' dan
+#    'Sweep Fact'. Strategi 'Sweep & Reverse' dikelola oleh Confluence Engine.
+#
+# Keputusan User, Sesi 29.
+# ==============================================================================
+
+PHILOSOPHY
+
+Liquidity adalah konsentrasi order pasif. Engine ini membagi likuiditas menjadi
+dua layer: Pool (Fakta lokasi) dan Event (Fakta kejadian/Sweep).
+
+============================================================================
+GLOBAL ARCHITECTURE
+============================================================================
+
+Price
+↓
+ISwingProvider (SSOT for Cluster Points)
+↓
+Liquidity Pool Detection (Fact Layer)
+↓
+Geometry & SZoneContext Mapping
+↓
+Pool Validation (Density & ATR)
+↓
+Liquidity Event Engine (Sweep Detection)
+↓
+Lifecycle Engine (Registry Integration)
+
+============================================================================
+MODULE 1: POOL DETECTION (FACT)
+============================================================================
+
+Kandidat (Equal High/Low, Trendline) wajib diverifikasi terhadap titik Swing
+dari ISwingProvider. Cluster yang tidak didukung oleh swing point resmi dianggap
+noise dan dibuang.
+
+============================================================================
+MODULE 2: POOL GEOMETRY (VALID-002)
+============================================================================
+
+Mapping ke SZoneContext:
+- ZoneID: Pool ID.
+- SourceType: LIQUIDITY_POOL.
+- Top/Bottom: Range cluster.
+- Metadata: Density area dan Swing count.
+
+============================================================================
+MODULE 3: POOL VALIDATION
+============================================================================
+
+ATR Ratio = PoolHeight / ATR.
+Minimum Density: Validasi jumlah touch points pada level harga yang sama
+berdasarkan data swing terkonfirmasi.
+
+============================================================================
+LAYER 2: LIQUIDITY EVENT (FACT)
+============================================================================
+
+Mencatat apa yang terjadi pada Pool:
+Event: TOUCH, PROBE, SWEEP, BREAK.
+Output: SLiquidityEvent (Data kejadian mentah).
+
+============================================================================
+MODULE 8: LIFECYCLE & OWNERSHIP (VALID-004)
+============================================================================
+
+Owner: LIQUIDITY_ENGINE.
+Pool tidak dihapus saat di-sweep, melainkan statusnya diperbarui di Registry
+menjadi 'SWEPT' sampai retensi data berakhir.
+
+============================================================================
+DATA STRUCTURE
+============================================================================
+
+SLiquidityPool
+{
+    ID;
+    Type;
+    Top;
+    Bottom;
+    Height;
+    Density;
+    Strength;
+    TouchCount;
+    Reliability;
+    Status;
+    Visible;
+    CreateTime;
+    LastUpdate;
+}
+
+============================================================================
+DESIGN PRINCIPLES
+============================================================================
+
+1. Liquidity Pool adalah FAKTA lokasi order.
+2. Wajib sinkron dengan ISwingProvider.
+3. Event Sweep tidak mengubah geometri Pool asal.
+4. Semua keputusan strategi di Confluence Engine.
+
+============================================================================
+END OF SMART LIQUIDITY ENGINE

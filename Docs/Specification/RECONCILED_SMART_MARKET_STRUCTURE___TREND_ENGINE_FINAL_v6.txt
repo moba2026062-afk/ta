@@ -1,0 +1,120 @@
+# ==============================================================================
+# TradeAssistant Framework Specification
+# ==============================================================================
+#
+# Document      : RECONCILED_SMART_MARKET_STRUCTURE___TREND_ENGINE_FINAL_v6.txt
+# Project       : TradeAssistant Framework
+# Version       : RECONCILED v1.1 (ARCHITECTURE LOCK)
+# Status        : ARCHITECTURE LOCK ✅
+# Layer / Phase : PHASE 07 Domain Engine
+#
+# Depends On :
+#     ISwingProvider                 (ARCHITECTURE LOCK - SSOT for Facts)
+#     IObjectRegistry                (ARCHITECTURE LOCK - Identity)
+#     SStructureFact                 (ARCHITECTURE LOCK - Fact Contract)
+#     STrendState                    (ARCHITECTURE LOCK - Interpretation Contract)
+#
+# ------------------------------------------------------------------------------
+# RECONCILIATION NOTE (v1.0 -> v1.1) — Sesi 29 (Menutup VALID-001 s.d 006)
+# ------------------------------------------------------------------------------
+# Perbaikan Arsitektur MAJOR:
+# 1. Pemisahan Mutlak: Engine dipecah menjadi dua sub-engine independen:
+#    Market Structure (Fact Engine) dan Trend Analyzer (Interpretation Engine).
+# 2. Swing SSOT: Sub-engine Structure wajib menggunakan ISwingProvider
+#    sebagai basis data sebelum menentukan BOS atau CHOCH.
+# 3. Output Contract: Structure menghasilkan SStructureFact. Trend Analyzer
+#    mengonsumsi SStructureFact dan menghasilkan STrendState.
+# 4. Enkapsulasi: Trend Analyzer dilarang mengakses variabel internal
+#    deteksi Structure secara langsung.
+#
+# Keputusan User, Sesi 29.
+# ==============================================================================
+
+PHILOSOPHY
+
+Market Structure adalah FAKTA (Fact). Trend adalah INTERPRETASI (Context).
+Keduanya dipisahkan guna mendukung analisis bias yang lebih adaptif dan
+multi-timeframe.
+
+============================================================================
+GLOBAL ARCHITECTURE (VALID-001)
+============================================================================
+
+                           PRICE
+                             │
+                             ▼
+                      ISwingProvider (SSOT)
+                             │
+                             ▼
+              SUB-ENGINE 1: MARKET STRUCTURE (FACT)
+              (Outputs: SStructureFact - BOS, CHOCH)
+                             │
+                             ▼
+              SUB-ENGINE 2: TREND ANALYZER (INTERPRETATION)
+              (Outputs: STrendState - Bullish/Bearish Bias)
+                             │
+                             ▼
+              CONFLUENCE ENGINE (NEXT STAGE)
+
+============================================================================
+SUB-ENGINE 1: MARKET STRUCTURE (FACT LAYER)
+============================================================================
+
+Objective: Mencatat seluruh fakta yang terjadi pada harga secara teknis.
+Tugas:
+1. Mendengarkan update dari ISwingProvider.
+2. Jika Swing High ditembus oleh harga penutupan -> Catat BOS (BULLISH).
+3. Jika Swing Low terakhir ditembus -> Catat CHOCH (BEARISH).
+4. Output: SStructureFact (Diteruskan ke Trend Analyzer dan Confluence).
+
+============================================================================
+SUB-ENGINE 2: TREND ANALYZER (INTERPRETATION LAYER)
+============================================================================
+
+Objective: Menentukan bias pasar berdasarkan rentetan fakta struktur.
+Input: SStructureFact (ReadOnly).
+Logika:
+- Menganalisis sekuensi BOS/CHOCH.
+- Menghitung Trend Strength (%) berdasarkan momentum pematahan struktur.
+- Menghasilkan STrendState (Bias, Confidence, Phase).
+
+============================================================================
+STRUCTURE QUALITY (FACT ONLY)
+============================================================================
+
+S_STR = 0.40xS_momentum + 0.35xS_break + 0.25xS_integrity.
+Murni mengukur kualitas pematahan harga, bukan kualitas tren strategi.
+
+============================================================================
+DATA STRUCTURES (VALID-006)
+============================================================================
+
+SMarketStructure (Fact Record)
+{
+    ID;
+    Type; // BOS, CHOCH
+    BreakPrice;
+    BreakType; // Body or Wick
+    Strength;
+    ConfirmedTime;
+}
+
+STrendState (Interpretation State)
+{
+    State; // BULLISH, BEARISH, RANGING
+    Strength; // 0-100%
+    Confidence; // Logic reliability
+    Bias; // Primary Direction
+}
+
+============================================================================
+DESIGN PRINCIPLES
+============================================================================
+
+1. Structure adalah fakta yang tidak bisa dibantah (Fact).
+2. Trend adalah interpretasi yang bisa berubah (Interpretation).
+3. Trend dilarang mengubah fakta Structure yang sudah terjadi.
+4. ISwingProvider menjamin konsistensi BOS di seluruh engine.
+
+============================================================================
+END OF SMART MARKET STRUCTURE & TREND ENGINE

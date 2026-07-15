@@ -1,0 +1,109 @@
+# ==============================================================================
+# TradeAssistant Framework Specification
+# ==============================================================================
+#
+# Document      : RECONCILED_SMART_SUPPORT___RESISTANCE_ENGINE_FINAL_v7.txt
+# Project       : TradeAssistant Framework
+# Version       : RECONCILED v1.1 (ARCHITECTURE LOCK)
+# Status        : ARCHITECTURE LOCK ✅
+# Layer / Phase : PHASE 07 Domain Engine
+#
+# Depends On :
+#     ISwingProvider                 (ARCHITECTURE LOCK - SSOT for Rejections)
+#     IObjectRegistry                (ARCHITECTURE LOCK - Lifecycle)
+#     SZoneContext                   (ARCHITECTURE LOCK - Visual Interface)
+#
+# ------------------------------------------------------------------------------
+# RECONCILIATION NOTE (v1.0 -> v1.1) — Sesi 29 (Menutup VALID-001 s.d 006)
+# ------------------------------------------------------------------------------
+# 1. Swing SSOT: Engine S&R wajib mengambil data penolakan harga (Reject)
+#    dari ISwingProvider guna menjamin akurasi zona reaksi.
+# 2. Zone Abstraction: Zona S&R direpresentasikan melalui SZoneContext.
+#    Memungkinkan Drawing Engine merender 'Flip Zone' secara generik.
+# 3. Ownership: Registry mencatat S&R Engine sebagai pemilik sah data zona S&R.
+#
+# Keputusan User, Sesi 29.
+# ==============================================================================
+
+PHILOSOPHY
+
+Support dan Resistance adalah Dynamic Market Reaction Zone. Zona ini mewakili
+akumulasi reaksi harga dan perpindahan order yang tervalidasi secara teknis.
+
+============================================================================
+GLOBAL ARCHITECTURE
+============================================================================
+
+Price
+↓
+ISwingProvider (SSOT for Rejection Points)
+↓
+Reaction Detection Engine (Fact Layer)
+↓
+Zone Geometry & SZoneContext Mapping
+↓
+Zone Validation (Reaction Strength)
+↓
+Reaction Event Engine (Touch, Bounce, Break)
+↓
+Lifecycle Engine (Registry Integration)
+
+============================================================================
+MODULE 2: ZONE GEOMETRY (VALID-002)
+============================================================================
+
+Mapping ke SZoneContext:
+- SourceType: SUPPORT_RESISTANCE.
+- Top/Bottom: Reaction range.
+- BaseColor: Berdasarkan klasifikasi (Support=Blue, Resistance=Orange).
+- Metadata: BreakCount dan BounceCount.
+
+============================================================================
+MODULE 6: ZONE METRICS
+============================================================================
+
+S_SR = 0.40xS_tch + 0.20xS_age + 0.40xS_react.
+Reliability (S_tch) naik setiap kali titik swing dari ISwingProvider menyentuh
+dan berbalik dari zona ini.
+
+============================================================================
+ZONE LIFECYCLE & OWNERSHIP (VALID-004)
+============================================================================
+
+Owner: SR_ENGINE.
+Status: NEW -> ACTIVE -> BROKEN -> FLIPPED -> DELETE.
+S&R Engine memantau mitigasi harga dan memperbarui metadata zona di Registry
+secara periodik.
+
+============================================================================
+DATA STRUCTURE
+============================================================================
+
+SReactionZone
+{
+    ID;
+    Type;
+    Top;
+    Bottom;
+    Density;
+    Strength;
+    TouchCount;
+    Reliability;
+    Score;
+    Status;
+    Visible;
+    CreateTime;
+    LastUpdate;
+}
+
+============================================================================
+DESIGN PRINCIPLES
+============================================================================
+
+1. S&R adalah zona reaksi, bukan garis tunggal.
+2. Reaksi divalidasi oleh Swing SSOT.
+3. Flip Zone dikelola sebagai perubahan metadata, bukan objek baru.
+4. Fact S&R dikirim ke Confluence Engine untuk interpretasi bias.
+
+============================================================================
+END OF SMART SUPPORT & RESISTANCE ENGINE
